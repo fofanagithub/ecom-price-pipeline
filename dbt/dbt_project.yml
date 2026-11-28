@@ -1,0 +1,22 @@
+name: ecom_prices
+version: "1.0.0"
+config-version: 2
+profile: ecom
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  ecom_prices:
+    staging:
+      +materialized: view
+      +schema: silver
+    marts:
+      +materialized: table
+      +schema: gold
+
+tests:
+  ecom_prices:
+    +store_failures: true   # les lignes en erreur sont gardées dans une table -> debug facile

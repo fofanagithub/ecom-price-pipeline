@@ -1,0 +1,74 @@
+# Sélecteurs déclaratifs par site.
+# Chaque champ a une LISTE de sélecteurs : le premier est le "nominal",
+# les suivants sont des fallbacks. Si un fallback est utilisé, c'est le
+# signe que le HTML a changé -> compteur dans les stats + alerte.
+#
+# Ajouter un site = ajouter un bloc ici + (éventuellement) un spider de 10 lignes.
+
+books_toscrape:
+  currency_default: GBP
+  min_items: 500            # seuil de santé : en dessous, le run est "unhealthy"
+  start_urls:
+    - https://books.toscrape.com/catalogue/page-1.html
+  list:
+    item:
+      - "article.product_pod"
+      - "ol.row li article"
+    next_page:
+      - "li.next a::attr(href)"
+      - "a[rel=next]::attr(href)"
+  fields:
+    title:
+      - "h3 a::attr(title)"
+      - "h3 a::text"
+      - "[data-title]::attr(data-title)"
+    price:
+      - "p.price_color::text"
+      - ".product_price .price_color::text"
+      - "[itemprop=price]::attr(content)"
+    availability:
+      - "p.instock.availability::text"
+      - ".availability::text"
+    url:
+      - "h3 a::attr(href)"
+      - "a::attr(href)"
+    image_url:
+      - "div.image_container img::attr(src)"
+      - "img::attr(src)"
+    rating:
+      - "p.star-rating::attr(class)"
+  required: [title, price, url]
+
+webscraper_laptops:
+  # Site de test qui charge les produits en JavaScript (scroll infini)
+  # -> nécessite Playwright.
+  currency_default: USD
+  min_items: 50
+  start_urls:
+    - https://webscraper.io/test-sites/e-commerce/scroll/computers/laptops
+  list:
+    item:
+      - "div.thumbnail"
+      - "div.card.thumbnail"
+      - "div.product-wrapper"
+  fields:
+    title:
+      - "a.title::attr(title)"
+      - "a.title::text"
+    price:
+      - "h4.price::text"            # depuis 2026 : prix directement dans le <h4>
+      - "h4.price span::text"       # ancienne structure
+      - "[itemprop=price]::text"
+    description:
+      - "p.description::text"
+      - ".description::text"
+    url:
+      - "a.title::attr(href)"
+    rating:
+      - "count:div.ratings span.ws-icon-star"   # depuis 2026 : une icône par étoile
+      - "p[data-rating]::attr(data-rating)"     # ancienne structure
+      - "div.ratings p:last-child::attr(data-rating)"
+    reviews_count:
+      - "p.review-count span::text"
+      - "p.review-count::text"
+  required: [title, price, url]

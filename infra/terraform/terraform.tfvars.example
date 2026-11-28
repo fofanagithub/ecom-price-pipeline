@@ -1,0 +1,6 @@
+project            = "ecomprice"
+environment        = "dev"
+location           = "francecentral"
+alert_email        = "ton.email@example.com"
+monthly_budget_eur = 5
+# allowed_ip_ranges = ["41.x.x.x"]   # ton IP publique (curl ifconfig.me) pour verrouiller le storage

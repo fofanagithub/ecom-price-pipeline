@@ -1,0 +1,5 @@
+dbt-core>=1.10,<2
+dbt-duckdb>=1.9
+duckdb>=1.2
+PyYAML>=6.0
+azure-storage-file-datalake>=12.20

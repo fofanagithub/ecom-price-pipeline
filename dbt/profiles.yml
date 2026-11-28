@@ -1,0 +1,20 @@
+# dbt + DuckDB : moteur SQL gratuit qui lit directement le data lake (local ou ADLS).
+# - target "local" : lit ../data/bronze (aucun compte cloud nécessaire)
+# - target "azure" : lit abfss://bronze/... via l'extension azure de DuckDB
+ecom:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/warehouse.duckdb') }}"
+      threads: 4
+
+    azure:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../data/warehouse.duckdb') }}"
+      threads: 4
+      extensions:
+        - azure
+      secrets:
+        - type: azure
+          connection_string: "{{ env_var('AZURE_STORAGE_CONNECTION_STRING', '') }}"

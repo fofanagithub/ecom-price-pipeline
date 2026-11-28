@@ -1,0 +1,25 @@
+# Airflow en mode "standalone" (scheduler + API/UI + SQLite) : parfait pour un projet perso,
+# gratuit, tourne sur un laptop. UI : http://localhost:8080 (identifiants affichés dans les logs
+# au premier démarrage : `docker compose logs airflow | grep -i password`).
+services:
+  airflow:
+    build: .
+    image: ecom-prices-airflow:latest
+    command: >
+      bash -c "airflow db migrate &&
+               (airflow pools set scraping 2 'Limite la concurrence de scraping' || true) &&
+               airflow standalone"
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/airflow/dags
+      PROJECT_DIR: /opt/project
+    volumes:
+      - ./:/opt/project
+      - airflow-home:/opt/airflow
+    restart: unless-stopped
+
+volumes:
+  airflow-home:

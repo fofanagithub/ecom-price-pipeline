@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: stg_products
+    description: Observations de prix nettoyées (silver).
+    columns:
+      - name: product_id
+        tests: [not_null]
+      - name: price
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["GBP", "USD", "EUR", "MAD"]
+
+  - name: fct_daily_prices
+    description: Prix quotidien par produit (gold, incrémental).
+    columns:
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: price_date
+        tests: [not_null]
+
+  - name: dim_products
+    description: Dernier état connu de chaque produit.
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: title
+        tests: [not_null]
+
+  - name: mart_price_changes
+    description: Variations de prix entre deux observations successives.
+    columns:
+      - name: change_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["drop", "increase"]
+
+  - name: mart_scrape_health
+    description: Agrégat quotidien des rapports de monitoring du scraper.

@@ -1,0 +1,31 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Données brutes écrites par le scraper (JSONL, une ligne par produit et par run).
+    tables:
+      - name: products
+        meta:
+          # BRONZE_GLOB = ../data/bronze/products/*/*/*.jsonl (local)
+          #             = abfss://bronze/products/*/*/*.jsonl  (Azure)
+          external_location: "read_json_auto('{{ env_var('BRONZE_GLOB', '../data/bronze/products/*/*/*.jsonl') }}', format='newline_delimited', union_by_name=true, filename=true)"
+        loaded_at_field: "cast(ingested_at as timestamp)"
+        freshness:
+          warn_after: {count: 26, period: hour}
+          error_after: {count: 50, period: hour}
+        columns:
+          - name: url
+            tests: [not_null]
+          - name: source
+            tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["books_toscrape", "webscraper_laptops"]
+
+  - name: monitoring
+    description: Rapports de santé produits à la fin de chaque run de scraping.
+    tables:
+      - name: scrape_runs
+        meta:
+          external_location: "read_json_auto('{{ env_var('MONITORING_GLOB', '../data/monitoring/runs/*/*/*.json') }}', union_by_name=true)"

@@ -1,0 +1,6 @@
+scrapy>=2.13,<3
+scrapy-playwright>=0.0.43
+playwright>=1.50
+PyYAML>=6.0
+azure-storage-file-datalake>=12.20
+pytest>=8
