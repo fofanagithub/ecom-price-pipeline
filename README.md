@@ -30,9 +30,9 @@ flowchart LR
     AM[[Azure Monitor<br/>alertes + budget]] -.surveille.-> ADLS
 ```
 
-## Ce que le projet démontre
+## Fonctionnalités
 
-| Mission type d'une offre Data Engineer / Scraping | Où c'est dans le code |
+| Fonctionnalité | Où c'est dans le code |
 |---|---|
 | **1. Développer des scrapers** (statique + JavaScript) | `scraper/ecom_scraper/spiders/` — Scrapy pur pour le HTML, `scrapy-playwright` pour le site JS à scroll infini |
 | **2. Gérer erreurs, blocages, changements de HTML** | `middlewares.py` (détection 403/429/captcha, backoff, Retry-After, coupe-circuit), `selectors.yaml` + `extractors.py` (sélecteurs de secours, comptage des fallbacks) |
@@ -46,7 +46,7 @@ flowchart LR
 
 ```bash
 make install                 # venv + dépendances + Chromium
-make test                    # 14 tests dont un crawl bout-en-bout sur des fixtures HTML
+make test                    # 15 tests dont un crawl bout-en-bout sur des fixtures HTML
 make seed                    # 14 jours de faux historique (pour avoir des variations de prix)
 make scrape-books            # vrai scraping (3 pages)
 make scrape-laptops          # vrai scraping avec Playwright
@@ -68,7 +68,7 @@ duckdb data/warehouse.duckdb "select * from main_gold.mart_price_changes order b
 
 ## Déployer sur Azure avec Terraform
 
-> **Compte gratuit Azure** : 200 $ de crédit utilisables pendant 30 jours, puis il faut passer en paiement à l'usage pour garder les services gratuits 12 mois. Ce projet coûte **quelques centimes à ~2 $/mois** (la règle d'alerte de logs est la ressource la plus chère : `enable_ingestion_alert = false` pour la couper). Le budget Terraform t'envoie un email à 50/80/100 % de 5 €.
+> **Compte gratuit Azure** : 200 $ de crédit utilisables pendant 30 jours, puis il faut passer en paiement à l'usage pour garder les services gratuits 12 mois. Ce projet coûte **quelques centimes à ~2 $/mois** (la règle d'alerte de logs est la ressource la plus chère : `enable_ingestion_alert = false` pour la couper). Le budget Terraform envoie un email à 50/80/100 % de 5 €.
 
 ```bash
 # 1. Prérequis : Azure CLI + Terraform >= 1.6
@@ -76,7 +76,7 @@ az login
 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
 
 # 2. Variables
-cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # mets ton email
+cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # renseigner alert_email
 
 # 3. Déploiement
 make tf-init tf-plan tf-apply
@@ -106,7 +106,7 @@ docker compose logs airflow | grep -i password    # identifiants admin du mode s
 
 Le DAG `ecom_prices_pipeline` tourne à 05:00 UTC : `scrape.*` (en parallèle) → `dbt_source_freshness` → `dbt_build` → `export_gold_to_adls`.
 
-## Choix techniques (à savoir défendre en entretien)
+## Choix techniques
 
 - **Sélecteurs déclaratifs avec fallbacks** : ajouter un site = un bloc YAML. Quand un fallback est utilisé, le scraper continue de collecter **et** alerte : on corrige avant la panne totale. La fixture `page-2.html` simule un redesign et le test e2e vérifie ce comportement.
 - **Distinguer « blocage » et « erreur »** : 403/429/captcha → backoff + ralentissement du domaine + coupe-circuit après N blocages (on préfère s'arrêter que se faire bannir). Les 5xx/timeouts passent par le retry natif de Scrapy.
@@ -116,29 +116,13 @@ Le DAG `ecom_prices_pipeline` tourne à 05:00 UTC : `scrape.*` (en parallèle) �
 - **Deux virtualenvs dans l'image Airflow** : évite les conflits de dépendances Airflow ↔ Twisted ↔ dbt.
 - **Éthique** : `ROBOTSTXT_OBEY`, AutoThrottle, concurrence limitée par un pool Airflow ; les cibles sont des sites **conçus pour s'entraîner au scraping**.
 
-## Pistes d'amélioration (bonnes questions d'entretien)
+## Pistes d'amélioration
 
 - Remplacer la clé de compte par une **Managed Identity / Service Principal + RBAC** (`Storage Blob Data Contributor`) et stocker les secrets dans **Key Vault**.
 - State Terraform distant (`backend "azurerm"`) + `terraform plan` en CI sur chaque PR.
 - Faire tourner le scraper dans **Azure Container Apps Jobs** (offre gratuite mensuelle) au lieu de la machine locale.
 - Proxies résidentiels / rotation d'IP pour des sites réellement protégés.
 - Dashboard Power BI ou Grafana branché sur `gold/`.
-
-## Planning sur 2 semaines (~2-3 h/jour)
-
-| Jour | Objectif | Livrable vérifiable |
-|---|---|---|
-| J1 | Lire tout le code, faire tourner `make test` et `make scrape-books` | Tu sais expliquer chaque fichier du scraper |
-| J2 | Ajouter un 3ᵉ site d'entraînement (ex. `quotes.toscrape.com/js` ou `scrapethissite.com`) via `selectors.yaml` | Nouveau spider + test |
-| J3 | Casser volontairement un sélecteur, observer l'alerte ; brancher un webhook Discord/Slack | Capture d'écran de l'alerte |
-| J4 | Créer le compte Azure, `terraform apply`, envoyer le bronze dans ADLS | Fichiers visibles dans le portail Azure |
-| J5 | `dbt build` en target `azure`, lire le code SQL des marts | `dbt docs generate && dbt docs serve` |
-| J6-7 | Airflow en Docker, faire tourner le DAG 2-3 jours de suite | Historique de runs dans l'UI |
-| J8 | Ajouter une Managed Identity / Key Vault (piste d'amélioration n°1) | PR Terraform |
-| J9 | CI GitHub Actions au vert ; ajouter `terraform plan` en CI | Badge CI dans le README |
-| J10 | Dashboard (Power BI Desktop gratuit sur le Parquet gold) | Capture dans le README |
-| J11-12 | Rédiger un post LinkedIn / un README final avec schéma, chiffres (nb de produits, variations de prix détectées) | Repo public propre |
-| J13-14 | Préparer l'entretien : savoir défendre chaque choix technique ci-dessus, `terraform destroy` | — |
 
 ## Structure
 
